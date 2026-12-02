@@ -542,6 +542,19 @@ public final class LayoutDoHud {
                 larguraDaFicha, 52f * escala);
     }
 
+    /** Contador da campanha alinhado à direita na linha do rótulo OBJETIVO, sem ocupar altura extra. */
+    public RetanguloDeTela contadorDoObjetivo(float larguraDoTexto) {
+        float topoDoTexto = textoDoObjetivo.topo();
+        return new RetanguloDeTela(objetivo.direita() - 16f * escala - larguraDoTexto, topoDoTexto,
+                larguraDoTexto, objetivo.topo() - topoDoTexto);
+    }
+
+    /** O contador só fica na linha do rótulo se sobrar espaço depois de OBJETIVO; senão vai para a frase. */
+    public boolean contadorCabeNaLinhaDoRotulo(float larguraDoRotulo, float larguraDoContador) {
+        return !usaReserva() && 16f * escala + larguraDoRotulo + 12f * escala + larguraDoContador
+                + 16f * escala <= objetivo.largura();
+    }
+
     public RetanguloDeTela checkDoFundador(int indice) {
         RetanguloDeTela ficha = fichaDoObjetivo(indice);
         return new RetanguloDeTela(ficha.x() + 24f * escala, ficha.y() + 6f * escala,

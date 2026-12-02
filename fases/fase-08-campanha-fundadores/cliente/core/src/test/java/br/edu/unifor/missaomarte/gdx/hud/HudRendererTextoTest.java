@@ -50,6 +50,33 @@ class HudRendererTextoTest {
     }
 
     @Test
+    void campanhaPedeTodosOsPassageirosEMostraQuantosFaltam() {
+        assertEquals("Resgate todos os passageiros e volte à base",
+                HudRenderer.fraseDoObjetivo(true));
+        assertEquals("Resgate todos os passageiros e volte à base",
+                HudRenderer.textoDoObjetivo(true, 2, 5, true));
+        assertEquals("Resgate todos os passageiros e volte à base · Faltam 3",
+                HudRenderer.textoDoObjetivo(true, 2, 5, false));
+        assertEquals("Faltam 3 · Resgate todos os passageiros e volte à base",
+                HudRenderer.textoDoObjetivoEmUmaLinha(true, 2, 5));
+    }
+
+    @Test
+    void contadorUsaSingularEPluralENuncaFicaNegativo() {
+        assertEquals("Faltam 5", HudRenderer.contadorDePassageiros(0, 5));
+        assertEquals("Falta 1", HudRenderer.contadorDePassageiros(4, 5));
+        assertEquals("Faltam 0", HudRenderer.contadorDePassageiros(5, 5));
+        assertEquals("Faltam 0", HudRenderer.contadorDePassageiros(6, 5));
+    }
+
+    @Test
+    void partidaRapidaMantemAFraseSemContador() {
+        assertEquals("Resgate os passageiros e retorne à base", HudRenderer.textoDoObjetivo(false, 1, 5, false));
+        assertEquals("Resgate os passageiros e retorne à base",
+                HudRenderer.textoDoObjetivoEmUmaLinha(false, 1, 5));
+    }
+
+    @Test
     void sinalDoHudUsaADistanciaCalculadaParaOAlvoDoObjetivo() {
         Professor maisProximo = new Professor("Ada", 6, 0);
         Professor fundador = new Professor("Fundador Professor", 4, 3);

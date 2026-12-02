@@ -331,6 +331,79 @@ class LayoutDoHudTest {
         }
     }
 
+    @Test
+    void contadorDaCampanhaCabeNaLinhaDoRotuloNoCelularNotebookETablet() {
+        // Larguras reais da fonte de rótulo (Chakra Petch 30 px, escala de uso 0,5):
+        // "OBJETIVO" = 70,5 e "Faltam 00" = 69 unidades, multiplicadas pela escala do HUD e pelo fator de texto.
+        assertContadorNaLinhaDoRotulo(calcular(540f, 1200f,
+                new RetanguloDeTela(0f, 320f, 540f, 540f), true,
+                medidasDoToqueComFatorUmPontoSeis(72f)), 1.6f, "celular 540x1200");
+        assertContadorNaLinhaDoRotulo(calcular(540f, 895f,
+                new RetanguloDeTela(0f, 230f, 540f, 540f), true,
+                medidasDoToqueComFatorUmPontoSeis(72f)), 1.6f, "celular 540x895");
+        assertContadorNaLinhaDoRotulo(calcular(1280f, 720f,
+                new RetanguloDeTela(280f, 0f, 720f, 720f), false), 1f, "notebook 1280x720");
+        assertContadorNaLinhaDoRotulo(calcular(1920f, 1080f,
+                new RetanguloDeTela(564f, 144f, 792f, 792f), false), 1f, "notebook 1920x1080");
+        assertContadorNaLinhaDoRotulo(calcular(960f, 600f,
+                new RetanguloDeTela(183f, 3f, 594f, 594f), true,
+                medidasDoToqueHorizontal(1f, 36f)), 1f, "tablet com fator 1");
+    }
+
+    @Test
+    void contadorVaiParaAFraseQuandoNaoCabeAoLadoDoRotulo() {
+        for (float fator : new float[] {1.3f, 1.6f}) {
+            LayoutDoHud tablet = calcular(960f, 600f, new RetanguloDeTela(183f, 3f, 594f, 594f), true,
+                    medidasDoToqueHorizontal(fator, 36f));
+            float fonte = tablet.escala() * fator;
+
+            assertFalse(tablet.usaReserva());
+            assertFalse(tablet.contadorCabeNaLinhaDoRotulo(70.5f * fonte, 69f * fonte),
+                    "fator " + fator);
+        }
+
+        LayoutDoHud reserva = calcular(1000f, 720f, new RetanguloDeTela(180f, 0f, 640f, 720f), false);
+        assertTrue(reserva.usaReserva());
+        assertFalse(reserva.contadorCabeNaLinhaDoRotulo(1f, 1f));
+    }
+
+    @Test
+    void fraseComContadorNoTabletRealContinuaNoLayoutDeColunas() {
+        // Tablet 2560x1600 usa fator de texto 1,3 (piso de tablet). Com o contador no fim,
+        // a frase da campanha ocupa até 4 linhas na coluna de 156 unidades.
+        float fator = 1.3f;
+        float texto = 14.2f * fator;
+        MedidasDoHud quatroLinhas = new MedidasDoHud(13.5f * fator, 4f * texto, 6f * 13.5f * fator,
+                0, texto, true, true, texto, 11.1f * fator, 36f);
+        LayoutDoHud layout = calcular(960f, 600f, new RetanguloDeTela(183f, 3f, 594f, 594f), true,
+                quatroLinhas);
+
+        assertFalse(layout.usaReserva());
+        assertTrue(layout.textoDoObjetivo().estaDentroDe(layout.objetivo()));
+        for (int i = 0; i < 3; i++) {
+            assertFalse(layout.textoDoObjetivo().sobrepoe(layout.fichaDoObjetivo(i)));
+        }
+        assertSemSobreposicaoComMapa(layout);
+        assertAreasDoHudNaoSeSobrepoem(layout);
+    }
+
+    private static void assertContadorNaLinhaDoRotulo(LayoutDoHud layout, float fator, String cenario) {
+        float fonte = layout.escala() * fator;
+        float rotulo = 70.5f * fonte;
+        float largura = 69f * fonte;
+        assertFalse(layout.usaReserva(), "reserva em " + cenario);
+        assertTrue(layout.contadorCabeNaLinhaDoRotulo(rotulo, largura), "não cabe em " + cenario);
+        RetanguloDeTela contador = layout.contadorDoObjetivo(largura);
+        assertTrue(contador.estaDentroDe(layout.objetivo()), "fora do painel em " + cenario);
+        assertTrue(contador.x() >= layout.objetivo().x() + 16f * layout.escala() + rotulo,
+                "cobre o rótulo em " + cenario);
+        assertFalse(contador.sobrepoe(layout.textoDoObjetivo()), "cobre a frase em " + cenario);
+        for (int i = 0; i < 3; i++) {
+            assertFalse(contador.sobrepoe(layout.fichaDoObjetivo(i)),
+                    "cobre a ficha " + i + " em " + cenario);
+        }
+    }
+
     private static LayoutDoHud calcular(float largura, float altura, RetanguloDeTela mapa, boolean toque) {
         return LayoutDoHud.calcular(largura, altura, CELULAS, toque, MargensSeguras.NENHUMA, mapa);
     }

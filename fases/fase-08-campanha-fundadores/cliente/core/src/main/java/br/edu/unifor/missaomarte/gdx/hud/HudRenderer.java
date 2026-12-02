@@ -57,6 +57,7 @@ public final class HudRenderer {
     private final GlyphLayout medidor = new GlyphLayout();
     private final GlyphLayout nomeDaFicha = new GlyphLayout();
     private final GlyphLayout estadoDaFicha = new GlyphLayout();
+    private final GlyphLayout medidorDoContador = new GlyphLayout();
     private LayoutDoHud layout;
     private int vidasMaximas;
 
@@ -92,7 +93,7 @@ public final class HudRenderer {
             MedidasDoJogador medidasDoJogador = new MedidasDoJogador(
                     alturaDoTituloDoJogador, rotulo.getLineHeight(), medidor.width);
             float margemHorizontal = 32f * referencia.escala();
-            medidor.setText(texto, fraseDoObjetivo(), TEXTO,
+            medidor.setText(texto, textoDoObjetivo(session, referencia), TEXTO,
                     Math.max(1f, referencia.objetivo().largura() - margemHorizontal), Align.left, true);
             float alturaDoObjetivo = medidor.height;
             List<String> linhas = linhasDoStatus(session, mudo, segundos);
@@ -395,14 +396,23 @@ public final class HudRenderer {
         float s = layout.escala();
         RetanguloDeTela painel = layout.objetivo();
         rotulo("OBJETIVO", painel.x() + 16f * s, painel.topo() - 17f * s);
+        if (campanha != null && contadorNoRotulo(layout)) {
+            BitmapFont fonteDoRotulo = fontes.obter(FonteDoJogo.ROTULO);
+            fonteDoRotulo.setColor(AMBAR);
+            medidor.setText(fonteDoRotulo, contadorDePassageiros(session));
+            RetanguloDeTela contador = layout.contadorDoObjetivo(medidor.width);
+            fonteDoRotulo.draw(batch, medidor, contador.x(), contador.topo() - 17f * s);
+        }
         BitmapFont texto = fontes.obter(FonteDoJogo.TEXTO);
         texto.setColor(TEXTO);
-        String frase = fraseDoObjetivo();
         if (!layout.usaReserva()) {
+            String frase = textoDoObjetivo(session, layout);
             RetanguloDeTela area = layout.textoDoObjetivo();
             medidor.setText(texto, frase, TEXTO, area.largura(), Align.left, true);
             texto.draw(batch, medidor, area.x(), area.topo());
         } else {
+            String frase = textoDoObjetivoEmUmaLinha(campanha != null,
+                    session.getResgatados(), session.getTotalPassageiros());
             texto.draw(batch, limitar(frase, texto, painel.largura() - 118f * s),
                     painel.x() + 106f * s, painel.topo() - 16f * s);
         }
@@ -558,9 +568,48 @@ public final class HudRenderer {
                 session.getMovimentos(), segundos, sol, local, mudo);
     }
 
-    private String fraseDoObjetivo() {
-        return campanha == null ? "Resgate os passageiros e retorne à base"
-                : "Resgate os fundadores do campus";
+    private String textoDoObjetivo(GameSession session, LayoutDoHud referencia) {
+        return textoDoObjetivo(campanha != null, session.getResgatados(), session.getTotalPassageiros(),
+                contadorNoRotulo(referencia));
+    }
+
+    private String contadorDePassageiros(GameSession session) {
+        return contadorDePassageiros(session.getResgatados(), session.getTotalPassageiros());
+    }
+
+    /** Mede com a escala de fonte já aplicada pelo chamador (medir ou desenhar). */
+    private boolean contadorNoRotulo(LayoutDoHud referencia) {
+        BitmapFont fonte = fontes.obter(FonteDoJogo.ROTULO);
+        medidorDoContador.setText(fonte, "OBJETIVO");
+        float larguraDoRotulo = medidorDoContador.width;
+        medidorDoContador.setText(fonte, "Faltam 00");
+        return referencia.contadorCabeNaLinhaDoRotulo(larguraDoRotulo, medidorDoContador.width);
+    }
+
+    static String fraseDoObjetivo(boolean emCampanha) {
+        return emCampanha ? "Resgate todos os passageiros e volte à base"
+                : "Resgate os passageiros e retorne à base";
+    }
+
+    /**
+     * Na campanha, o contador fica na linha do rótulo OBJETIVO. Se não couber ali (coluna estreita
+     * com texto ampliado), ele é acrescentado ao fim da frase.
+     */
+    static String textoDoObjetivo(boolean emCampanha, int resgatados, int total, boolean contadorNoRotulo) {
+        String frase = fraseDoObjetivo(emCampanha);
+        return emCampanha && !contadorNoRotulo
+                ? frase + " · " + contadorDePassageiros(resgatados, total) : frase;
+    }
+
+    /** Versão do layout de reserva: o contador vem primeiro para não ser cortado com a frase. */
+    static String textoDoObjetivoEmUmaLinha(boolean emCampanha, int resgatados, int total) {
+        String frase = fraseDoObjetivo(emCampanha);
+        return emCampanha ? contadorDePassageiros(resgatados, total) + " · " + frase : frase;
+    }
+
+    static String contadorDePassageiros(int resgatados, int total) {
+        int faltam = Math.max(0, total - resgatados);
+        return faltam == 1 ? "Falta 1" : "Faltam " + faltam;
     }
 
     private float atalho(String tecla, String acao, float x, float y) {
