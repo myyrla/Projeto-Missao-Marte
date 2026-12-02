@@ -77,6 +77,36 @@ class MissaoFactoryCampanhaTest {
     }
 
     @Test
+    void baseCercadaPorAsteroidesEInimigoAindaRecebeANamiNaSemente144() {
+        // Semente 144: a base nasce com asteroides à esquerda, à direita e acima, e um inimigo abaixo.
+        Missao missao = new MissaoFactory().criarEtapaDaCampanha(
+                CatalogoDaCampanha.etapa(3), MIN, MAX, new Random(144)).missao();
+
+        assertTrue(missao.getInimigos().stream()
+                .anyMatch(inimigo -> inimigo.getPosicao().equals(new Posicao(0, 1))));
+        assertEquals(1, missao.getEstacoesNami().size());
+        Posicao nami = missao.getEstacoesNami().get(0).getPosicao();
+        assertTrue(alcancavel(missao, nami));
+        assertTrue(missao.getAsteroides().stream().noneMatch(a -> a.getPosicao().equals(nami)));
+        assertTrue(missao.getInimigos().stream().noneMatch(i -> i.getPosicao().equals(nami)));
+    }
+
+    @Test
+    void nenhumaDasDuzentasPrimeirasSementesFalhaAoMontarAsEtapas() {
+        MissaoFactory fabrica = new MissaoFactory();
+        for (int numero = 1; numero <= 3; numero++) {
+            for (long semente = 0; semente < 200; semente++) {
+                Missao missao = fabrica.criarEtapaDaCampanha(
+                        CatalogoDaCampanha.etapa(numero), MIN, MAX, new Random(semente)).missao();
+                for (var nami : missao.getEstacoesNami()) {
+                    assertTrue(alcancavel(missao, nami.getPosicao()),
+                            "NAMI inalcançável na etapa " + numero + ", semente " + semente);
+                }
+            }
+        }
+    }
+
+    @Test
     void mesmaSementeProduzOMesmoMapaDeCampanha() {
         MissaoFactory fabrica = new MissaoFactory();
         Missao primeira = fabrica.criarEtapaDaCampanha(CatalogoDaCampanha.etapa(3), MIN, MAX, new Random(77)).missao();
@@ -122,7 +152,6 @@ class MissaoFactoryCampanhaTest {
     private static boolean alcancavel(Missao missao, Posicao destino) {
         Set<Posicao> bloqueadas = new HashSet<>();
         missao.getAsteroides().forEach(a -> bloqueadas.add(a.getPosicao()));
-        missao.getInimigos().forEach(i -> bloqueadas.add(i.getPosicao()));
         List<Posicao> fila = new ArrayList<>();
         Set<Posicao> visitadas = new HashSet<>();
         fila.add(new Posicao(0, 0));

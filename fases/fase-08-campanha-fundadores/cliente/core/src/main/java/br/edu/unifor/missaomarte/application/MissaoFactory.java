@@ -151,10 +151,11 @@ public class MissaoFactory {
         throw new IllegalStateException("Não foi possível posicionar uma mecânica alcançável.");
     }
 
+    // Só asteroides bloqueiam o caminho: inimigos se movem e não fecham uma passagem para sempre.
+    // Considerá-los paredes fazia a base cercada por asteroides e um inimigo impedir a montagem da etapa.
     private boolean estaAlcancavel(Posicao destino, Missao missao, int min, int max) {
         Set<Posicao> bloqueadas = new HashSet<>();
         missao.getAsteroides().forEach(a -> bloqueadas.add(a.getPosicao()));
-        missao.getInimigos().forEach(i -> bloqueadas.add(i.getPosicao()));
         Deque<Posicao> fila = new ArrayDeque<>();
         Set<Posicao> visitadas = new HashSet<>();
         Posicao base = new Posicao(0, 0);
