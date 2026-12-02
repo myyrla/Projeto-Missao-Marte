@@ -753,7 +753,7 @@ public class GameScreen extends TelaBase {
         tempoDoRaio = Math.max(0f, tempoDoRaio - delta);
         if (tempoDaMensagem > 0f) {
             tempoDaMensagem -= delta;
-            if (tempoDaMensagem <= 0f) {
+            if (deveLimparMensagens(tempoDaMensagem, session.getEstado())) {
                 mensagens = new ArrayList<>();
             }
         }
@@ -869,6 +869,11 @@ public class GameScreen extends TelaBase {
         layoutDoResultado = resultadoRenderer.medirLayout(
                 layout.largura(), layout.altura(), jogo.margensSeguras(),
                 jogo.alvoMinimo(), apresentacaoDoResultado());
+    }
+
+    /** O motivo do fim da partida fica visível no modal; só os avisos da partida em andamento expiram. */
+    static boolean deveLimparMensagens(float tempoRestante, EstadoPartida estado) {
+        return tempoRestante <= 0f && estado == EstadoPartida.EM_ANDAMENTO;
     }
 
     static boolean usaLayoutMedidoDoResultado(boolean modoToque, EstadoPartida estado) {
