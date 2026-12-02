@@ -270,8 +270,7 @@ public class MundoRenderer {
         });
         for (Passageiro passageiro : passageiros) {
             PosicaoVisual visual = posicoes.de(passageiro);
-            float opacidade = destaques.opacidade(passageiro);
-            batch.setColor(1f, 1f, 1f, opacidade);
+            AparenciaDoPassageiro.aplicar(batch);
             float tamanho = tamanhoDoObjeto(mapa.celula());
             batch.draw(regiao(passageiro, tempo), mapa.xCentro(visual.x()) - tamanho / 2f + dx,
                     mapa.yCentro(visual.y()) - tamanho / 2f + dy, tamanho, tamanho);

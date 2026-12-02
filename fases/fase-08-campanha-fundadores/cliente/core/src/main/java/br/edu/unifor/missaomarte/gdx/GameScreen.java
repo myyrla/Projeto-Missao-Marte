@@ -66,7 +66,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Tela da partida: converte teclas e toques em {@link Acao}, chama a {@link GameSession} e reage ao que aconteceu.
@@ -913,8 +912,7 @@ public class GameScreen extends TelaBase {
 
     private PoliticaDeDestaque.Resultado calcularDestaques(Missao missao, boolean tempestadeAtiva) {
         PoliticaDeDestaque.Resultado resultado = PoliticaDeDestaque.decidir(
-                missao.getNave().getPosicao(), missao.getPassageiros(), tipoDoFundador(), tiposResgatados(),
-                missao.getInimigos());
+                missao.getNave().getPosicao(), missao.getPassageiros(), tipoDoFundador(), missao.getInimigos());
         if (resultado.alvo().isEmpty()) {
             return resultado;
         }
@@ -961,20 +959,6 @@ public class GameScreen extends TelaBase {
 
     private PoliticaDeDestaque.Tipo tipoDoFundador() {
         return etapaDaCampanha == null ? null : tipo(etapaDaCampanha.fundador());
-    }
-
-    private Set<PoliticaDeDestaque.Tipo> tiposResgatados() {
-        if (campanha == null) {
-            return Set.of();
-        }
-        java.util.EnumSet<PoliticaDeDestaque.Tipo> tipos = java.util.EnumSet.noneOf(PoliticaDeDestaque.Tipo.class);
-        int etapaAtual = campanha.progresso().etapaAtual();
-        for (Fundador fundador : Fundador.values()) {
-            if (fundador.ordinal() + 1 < etapaAtual) {
-                tipos.add(tipo(fundador));
-            }
-        }
-        return Set.copyOf(tipos);
     }
 
     private static PoliticaDeDestaque.Tipo tipo(Fundador fundador) {

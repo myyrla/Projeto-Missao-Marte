@@ -13,36 +13,30 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /** Decide os destaques da partida sem conhecer libGDX nem executar regras do jogo. */
 public final class PoliticaDeDestaque {
-    private static final float OPACIDADE_RESGATADO = 0.60f;
-
     private PoliticaDeDestaque() {
     }
 
+    /**
+     * Na campanha, o fundador da etapa tem prioridade. Depois que ele sai do mapa, o alvo passa a
+     * ser o passageiro mais próximo de qualquer tipo, porque todos contam para a vitória.
+     */
     public static Resultado decidir(Posicao nave, List<? extends Passageiro> passageiros,
-            Tipo tipoDoFundador, Set<Tipo> tiposResgatados, List<Inimigo> inimigos) {
+            Tipo tipoDoFundador, List<Inimigo> inimigos) {
         List<Passageiro> pendentes = new ArrayList<>();
-        Map<Passageiro, Float> opacidades = new HashMap<>();
         for (Passageiro passageiro : passageiros) {
-            Tipo tipo = Tipo.de(passageiro);
-            boolean resgatado = tipo != null && tiposResgatados.contains(tipo);
-            opacidades.put(passageiro, resgatado ? OPACIDADE_RESGATADO : 1f);
-            if (!resgatado && tipo != null) {
+            if (Tipo.de(passageiro) != null) {
                 pendentes.add(passageiro);
             }
         }
 
-        List<Passageiro> preferidos = tipoDoFundador == null ? List.of()
-                : pendentes.stream().filter(p -> Tipo.de(p) == tipoDoFundador).toList();
-        Passageiro fundador = preferidos.stream()
-                .filter(p -> ehFundadorDoTipo(p, tipoDoFundador))
+        Passageiro fundador = tipoDoFundador == null ? null : pendentes.stream()
+                .filter(p -> Tipo.de(p) == tipoDoFundador && ehFundadorDoTipo(p, tipoDoFundador))
                 .findFirst()
                 .orElse(null);
-        List<Passageiro> candidatos = fundador != null ? List.of(fundador)
-                : preferidos.isEmpty() ? pendentes : preferidos;
+        List<Passageiro> candidatos = fundador != null ? List.of(fundador) : pendentes;
         Passageiro alvo = candidatos.stream()
                 .min(Comparator.comparingInt(p -> distancia(nave, p.getPosicao())))
                 .orElse(null);
@@ -56,7 +50,7 @@ public final class PoliticaDeDestaque {
         AlvoDoObjetivo alvoDoObjetivo = alvo == null ? null
                 : new AlvoDoObjetivo(alvo, distancia(nave, alvo.getPosicao()));
         String texto = alvoDoObjetivo == null ? "" : textoDaEtiqueta(alvoDoObjetivo);
-        return new Resultado(alvoDoObjetivo, alvo, texto, opacidades, zonas, null);
+        return new Resultado(alvoDoObjetivo, alvo, texto, zonas, null);
     }
 
     public static Optional<RetanguloDeTela> posicionarEtiqueta(RetanguloDeTela alvo,
@@ -123,16 +117,14 @@ public final class PoliticaDeDestaque {
         private final AlvoDoObjetivo alvoDoObjetivo;
         private final Passageiro alvo;
         private final String textoDaEtiqueta;
-        private final Map<Passageiro, Float> opacidades;
         private final Map<Inimigo, Float> zonas;
         private final RetanguloDeTela etiqueta;
 
         private Resultado(AlvoDoObjetivo alvoDoObjetivo, Passageiro alvo, String textoDaEtiqueta,
-                Map<Passageiro, Float> opacidades, Map<Inimigo, Float> zonas, RetanguloDeTela etiqueta) {
+                Map<Inimigo, Float> zonas, RetanguloDeTela etiqueta) {
             this.alvoDoObjetivo = alvoDoObjetivo;
             this.alvo = alvo;
             this.textoDaEtiqueta = textoDaEtiqueta;
-            this.opacidades = Map.copyOf(opacidades);
             this.zonas = Map.copyOf(zonas);
             this.etiqueta = etiqueta;
         }
@@ -149,10 +141,6 @@ public final class PoliticaDeDestaque {
             return textoDaEtiqueta;
         }
 
-        public float opacidade(Passageiro passageiro) {
-            return opacidades.getOrDefault(passageiro, 1f);
-        }
-
         public float opacidadeDaZona(Inimigo inimigo) {
             return zonas.getOrDefault(inimigo, 0f);
         }
@@ -162,11 +150,11 @@ public final class PoliticaDeDestaque {
         }
 
         public Resultado comEtiqueta(RetanguloDeTela novaEtiqueta) {
-            return new Resultado(alvoDoObjetivo, alvo, textoDaEtiqueta, opacidades, zonas, novaEtiqueta);
+            return new Resultado(alvoDoObjetivo, alvo, textoDaEtiqueta, zonas, novaEtiqueta);
         }
 
         public Resultado semAlvoDestacado() {
-            return new Resultado(alvoDoObjetivo, null, "", opacidades, zonas, null);
+            return new Resultado(alvoDoObjetivo, null, "", zonas, null);
         }
     }
 }

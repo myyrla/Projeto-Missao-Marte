@@ -15,7 +15,6 @@ import br.edu.unifor.missaomarte.gdx.layout.RetanguloDeTela;
 import br.edu.unifor.missaomarte.gdx.hud.LayoutDoHud;
 import br.edu.unifor.missaomarte.gdx.layout.MargensSeguras;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class PoliticaDeDestaqueTest {
@@ -27,7 +26,7 @@ class PoliticaDeDestaqueTest {
         Astronauta astronauta = new Astronauta("Bia", 0, 1);
 
         PoliticaDeDestaque.Resultado resultado = decidir(
-                List.of(professor, astronauta), null, Set.of(), List.of());
+                List.of(professor, astronauta), null, List.of());
 
         assertSame(astronauta, resultado.alvo().orElseThrow());
         assertEquals("ASTRONAUTA · 1 CASA", resultado.textoDaEtiqueta());
@@ -41,10 +40,9 @@ class PoliticaDeDestaqueTest {
 
         PoliticaDeDestaque.Resultado comFundador = decidir(
                 List.of(astronauta, professorMaisProximo, fundador), PoliticaDeDestaque.Tipo.PROFESSOR,
-                Set.of(), List.of());
+                List.of());
         PoliticaDeDestaque.Resultado semFundador = decidir(
-                List.of(astronauta), PoliticaDeDestaque.Tipo.PROFESSOR,
-                Set.of(), List.of());
+                List.of(astronauta), PoliticaDeDestaque.Tipo.PROFESSOR, List.of());
 
         assertSame(fundador, comFundador.alvo().orElseThrow());
         assertEquals("PROFESSOR · 7 CASAS", comFundador.textoDaEtiqueta());
@@ -54,23 +52,39 @@ class PoliticaDeDestaqueTest {
     }
 
     @Test
-    void tipoResgatadoFicaTransparenteENaoRecebeEtiqueta() {
-        Astronauta resgatado = new Astronauta("Bia", 0, 1);
-        Engenheiro pendente = new Engenheiro("Caio", 3, 0);
+    void fundadorEntregueFazOAlvoApontarParaOPendenteMaisProximoDeQualquerTipo() {
+        Professor mesmoTipoMaisLonge = new Professor("Ada", 6, 0);
+        Astronauta outroTipoMaisPerto = new Astronauta("Bia", 0, 2);
 
         PoliticaDeDestaque.Resultado resultado = decidir(
-                List.of(resgatado, pendente), null, Set.of(PoliticaDeDestaque.Tipo.ASTRONAUTA),
+                List.of(mesmoTipoMaisLonge, outroTipoMaisPerto), PoliticaDeDestaque.Tipo.PROFESSOR,
                 List.of());
 
-        assertSame(pendente, resultado.alvo().orElseThrow());
-        assertEquals(0.60f, resultado.opacidade(resgatado), 0.001f);
-        assertEquals(1f, resultado.opacidade(pendente), 0.001f);
+        assertSame(outroTipoMaisPerto, resultado.alvo().orElseThrow());
+        assertSame(outroTipoMaisPerto, resultado.alvoDoObjetivo().orElseThrow().passageiro());
+        assertEquals("ASTRONAUTA · 2 CASAS", resultado.textoDaEtiqueta());
+    }
 
-        PoliticaDeDestaque.Resultado somenteResgatado = decidir(
-                List.of(resgatado), null, Set.of(PoliticaDeDestaque.Tipo.ASTRONAUTA),
-                List.of());
-        assertTrue(somenteResgatado.alvo().isEmpty());
-        assertTrue(somenteResgatado.textoDaEtiqueta().isEmpty());
+    @Test
+    void tipoDeFundadorDeEtapaAnteriorContinuaSendoAlvoPorqueContaParaAVitoria() {
+        Astronauta deEtapaAnterior = new Astronauta("Bia", 0, 1);
+        Engenheiro daEtapaAtual = new Engenheiro("Caio", 3, 0);
+
+        PoliticaDeDestaque.Resultado resultado = decidir(
+                List.of(deEtapaAnterior, daEtapaAtual), PoliticaDeDestaque.Tipo.ENGENHEIRO, List.of());
+
+        assertSame(deEtapaAnterior, resultado.alvo().orElseThrow());
+        assertEquals("ASTRONAUTA · 1 CASA", resultado.textoDaEtiqueta());
+    }
+
+    @Test
+    void semPassageirosNoMapaNaoHaAlvoNemEtiqueta() {
+        PoliticaDeDestaque.Resultado resultado = decidir(
+                List.of(), PoliticaDeDestaque.Tipo.ASTRONAUTA, List.of());
+
+        assertTrue(resultado.alvo().isEmpty());
+        assertTrue(resultado.alvoDoObjetivo().isEmpty());
+        assertTrue(resultado.textoDaEtiqueta().isEmpty());
     }
 
     @Test
@@ -78,7 +92,7 @@ class PoliticaDeDestaqueTest {
         Astronauta astronauta = new Astronauta("Bia", 0, 1);
         Inimigo inimigo = new Inimigo(2, 0);
         PoliticaDeDestaque.Resultado resultado = decidir(
-                List.of(astronauta), null, Set.of(), List.of(inimigo));
+                List.of(astronauta), null, List.of(inimigo));
 
         PoliticaDeDestaque.Resultado semAlvo = resultado.semAlvoDestacado();
 
@@ -95,7 +109,7 @@ class PoliticaDeDestaqueTest {
         Inimigo aTresCasas = new Inimigo(3, 0);
         Inimigo aQuatroCasas = new Inimigo(4, 0);
 
-        PoliticaDeDestaque.Resultado resultado = decidir(List.of(), null, Set.of(),
+        PoliticaDeDestaque.Resultado resultado = decidir(List.of(), null,
                 List.of(naMesmaCasa, aTresCasas, aQuatroCasas));
 
         assertEquals(1f, resultado.opacidadeDaZona(naMesmaCasa), 0.001f);
@@ -167,15 +181,14 @@ class PoliticaDeDestaqueTest {
         Professor professor = new Professor("Ada", 2, 3);
 
         PoliticaDeDestaque.Resultado resultado = decidir(
-                List.of(professor), null, Set.of(), List.of());
+                List.of(professor), null, List.of());
 
         assertEquals("PROFESSOR · 5 CASAS", resultado.textoDaEtiqueta());
     }
 
     private static PoliticaDeDestaque.Resultado decidir(List<? extends Passageiro> passageiros,
-            PoliticaDeDestaque.Tipo tipoDoFundador, Set<PoliticaDeDestaque.Tipo> tiposResgatados,
-            List<Inimigo> inimigos) {
-        return PoliticaDeDestaque.decidir(NAVE, passageiros, tipoDoFundador, tiposResgatados, inimigos);
+            PoliticaDeDestaque.Tipo tipoDoFundador, List<Inimigo> inimigos) {
+        return PoliticaDeDestaque.decidir(NAVE, passageiros, tipoDoFundador, inimigos);
     }
 
     private static void assertRetangulo(RetanguloDeTela esperado, RetanguloDeTela atual) {

@@ -10,7 +10,6 @@ import br.edu.unifor.missaomarte.gdx.ui.IconeDaInterface;
 import br.edu.unifor.missaomarte.gdx.layout.RetanguloDeTela;
 import br.edu.unifor.missaomarte.gdx.visual.PoliticaDeDestaque;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class HudRendererTextoTest {
@@ -56,7 +55,7 @@ class HudRendererTextoTest {
         Professor fundador = new Professor("Fundador Professor", 4, 3);
         PoliticaDeDestaque.Resultado resultado = PoliticaDeDestaque.decidir(
                 new Posicao(0, 0),
-                List.of(maisProximo, fundador), PoliticaDeDestaque.Tipo.PROFESSOR, Set.of(), List.of());
+                List.of(maisProximo, fundador), PoliticaDeDestaque.Tipo.PROFESSOR, List.of());
 
         assertEquals("Sinal a 7 casas",
                 HudRenderer.textoDoSinal(resultado.alvoDoObjetivo().orElseThrow()));
